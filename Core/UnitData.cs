@@ -2,6 +2,7 @@ public class UnitData
 {
     public int Id;
     public string Name;
+    public string DisplayName;
     public Team Team;
     public AttackType AttackType;
 
@@ -35,6 +36,7 @@ public class UnitData
         {
             Id = Id,
             Name = Name,
+            DisplayName = DisplayName,
             Team = Team,
             AttackType = AttackType,
             Health = Health,
