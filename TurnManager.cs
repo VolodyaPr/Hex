@@ -54,7 +54,6 @@ public class TurnManager : MonoBehaviour
     {
         if (isProcessingTurn) return;
 
-        // Если очередь пуста начинается новый раунд
         if (initiativeQueue.Count == 0)
         {
             roundCount++;

@@ -149,7 +149,7 @@ public class MinimaxAI
             {
                 score += unitValue;
 
-                // Бонус за то, что враг в зоне атаки
+                // Бонус за то что враг в зоне атаки
                 foreach (var enemy in state.Units)
                 {
                     if (enemy.IsAlive && u.IsEnemy(enemy) && u.Cell.DistanceTo(enemy.Cell) <= u.AttackRange)
