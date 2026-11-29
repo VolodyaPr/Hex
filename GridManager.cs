@@ -18,7 +18,9 @@ public class GridManager : MonoBehaviour
     [SerializeField] private TurnManager turnManager;
     [SerializeField] private GameController gameController;
 
+
     public Dictionary<Vector2Int, HexCell> hexGrid = new Dictionary<Vector2Int, HexCell>();
+    public System.Action<UnitData> OnUnitSelected;
 
     [System.Serializable]
     public struct UnitSpawnData
@@ -112,7 +114,6 @@ public class GridManager : MonoBehaviour
         if (Input.GetMouseButtonDown(0))
         {
             if (gameController != null && gameController.IsBusy) return;
-            if (turnManager == null || turnManager.ActiveUnit == null || turnManager.ActiveUnit.Team != Team.Player) return;
 
             Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
             if (Physics.Raycast(ray, out RaycastHit hit))
@@ -135,48 +136,77 @@ public class GridManager : MonoBehaviour
     private void HandleClick(HexCell cell)
     {
         if (gameController == null || gameController.State == null) return;
-        if (turnManager == null || turnManager.ActiveUnit == null || turnManager.ActiveUnit.Team != Team.Player) return;
+        if (turnManager == null || turnManager.ActiveUnit == null) return;
 
         var clickedUnit = gameController.GetUnitDataAtCell(cell);
         var clickedCellData = gameController.GetCellData(cell);
 
         if (clickedCellData == null) return;
 
-        if (selectedUnitData != null && clickedUnit != null && selectedUnitData.IsEnemy(clickedUnit))
+        bool isPlayerTurn = turnManager.ActiveUnit.Team == Team.Player;
+
+        bool isActiveUnit = clickedUnit != null && clickedUnit.Id == turnManager.ActiveUnit.Id;
+
+        // атака
+        if (isPlayerTurn && selectedUnitData != null && selectedUnitData.Id == turnManager.ActiveUnit.Id &&
+            clickedUnit != null && selectedUnitData.IsEnemy(clickedUnit))
         {
             TryAttack(clickedUnit, clickedCellData);
             return;
         }
 
-        if (selectedUnitData != null && reachableData.Contains(clickedCellData))
+        // перемещение
+        if (isPlayerTurn && selectedUnitData != null && selectedUnitData.Id == turnManager.ActiveUnit.Id &&
+            reachableData.Contains(clickedCellData))
         {
             TryMove(clickedCellData);
             return;
         }
 
+        //  выбор юнита
         if (clickedUnit != null)
         {
-            if (clickedUnit.Id != turnManager.ActiveUnit.Id)
+            if (selectedHexCell == cell) { Deselect(); return; }
+
+            Deselect();
+
+            selectedUnitData = clickedUnit;
+            OnUnitSelected?.Invoke(clickedUnit);
+            selectedHexCell = cell;
+
+            Color highlightColor = Color.yellow; 
+
+            if (!isActiveUnit)
             {
-                Debug.Log("Сейчас ход другого юнита!");
-                return;
+                if (clickedUnit.Team == Team.Player)
+                {
+                    highlightColor = new Color(0.2f, 0.6f, 1f); // Синий
+                }
+                else
+                {
+                    highlightColor = new Color(1f, 0.2f, 0.2f); // Красный
+                }
             }
 
-            if (selectedHexCell == cell) { Deselect(); return; }
-            Deselect();
-            selectedUnitData = clickedUnit;
-            selectedHexCell = cell;
-            cell.SetSelected(true);
-            HighlightReachable(selectedUnitData);
+            cell.SetSelected(true, highlightColor);
+
+            if (isPlayerTurn && isActiveUnit)
+            {
+                HighlightReachable(selectedUnitData);
+            }
+
             return;
         }
 
         Deselect();
+        OnUnitSelected?.Invoke(null);
     }
 
     private void HighlightReachable(UnitData unit)
     {
         ClearHighlight();
+
+        // Зеленые
         var costs = gameController.State.GetReachableCellsWithCosts(unit);
         foreach (var cellData in costs.Keys)
         {
@@ -185,6 +215,7 @@ public class GridManager : MonoBehaviour
             if (hex != null) { hex.SetReachable(true); highlightedCells.Add(hex); }
         }
 
+        // Красные
         foreach (var enemy in gameController.State.Units)
         {
             if (!enemy.IsAlive || !unit.IsEnemy(enemy)) continue;
@@ -196,6 +227,50 @@ public class GridManager : MonoBehaviour
                 if (hex != null) { hex.SetAttackable(true); highlightedCells.Add(hex); }
             }
         }
+
+        // Синие 
+        foreach (var ally in gameController.State.Units)
+        {
+            if (ally.IsAlive && ally.Team == unit.Team && ally.Id != unit.Id)
+            {
+                var hex = GetCell(ally.Cell.Coord);
+                if (hex != null)
+                {
+                    hex.SetFriendly(true);
+                    highlightedCells.Add(hex);
+                }
+            }
+        }
+
+        // Оранжевые 
+        foreach (var cellData in gameController.State.Grid.Values)
+        {
+            if (cellData.IsOccupied) continue;
+
+            bool inRange = unit.Cell.DistanceTo(cellData) <= unit.AttackRange;
+
+            if (inRange)
+            {
+                var hex = GetCell(cellData.Coord);
+                if (hex != null) { hex.SetAttackRange(true); highlightedCells.Add(hex); }
+            }
+        }
+    }
+
+    private void ClearHighlight()
+    {
+        reachableData.Clear();
+        foreach (var cell in highlightedCells)
+        {
+            if (cell != null)
+            {
+                cell.SetReachable(false);
+                cell.SetAttackable(false);
+                cell.SetFriendly(false);
+                cell.SetAttackRange(false);
+            }
+        }
+        highlightedCells.Clear();
     }
 
     private bool AnyReachableInRange(UnitData unit, UnitData enemy)
@@ -262,13 +337,15 @@ public class GridManager : MonoBehaviour
         selectedHexCell = null;
         selectedUnitData = null;
         ClearHighlight();
+
+        OnUnitSelected?.Invoke(null);
     }
 
-    private void ClearHighlight()
+    private bool AnyReachableInRangeToCell(UnitData unit, HexCellData targetCell)
     {
-        reachableData.Clear();
-        foreach (var cell in highlightedCells)
-            if (cell != null) { cell.SetReachable(false); cell.SetAttackable(false); }
-        highlightedCells.Clear();
+        foreach (var c in reachableData)
+            if (c.DistanceTo(targetCell) <= unit.AttackRange) return true;
+        return false;
     }
+
 }

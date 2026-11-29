@@ -20,6 +20,11 @@ public class GameController : MonoBehaviour
         ai = new MinimaxAI(Team.Enemy);
     }
 
+    public Unit GetUnitObject(int id)
+    {
+        return unitObjects.TryGetValue(id, out var unit) ? unit : null;
+    }
+
     void Start()
     {
         InitializeStateFromScene();
@@ -69,6 +74,7 @@ public class GameController : MonoBehaviour
             {
                 Id = id,
                 Name = unit.gameObject.name,
+                DisplayName = unit.DisplayName,
                 Team = unit.Team,
                 AttackType = unit.UnitAttackType,
                 Health = unit.MaxHealth,

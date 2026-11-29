@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -12,7 +12,13 @@ public class TurnManager : MonoBehaviour
 
     private Queue<UnitData> initiativeQueue = new Queue<UnitData>();
     private int roundCount = 0;
+    public int RoundCount => roundCount;
     private bool isProcessingTurn = false;
+
+    public List<UnitData> GetRemainingQueue()
+    {
+        return new List<UnitData>(initiativeQueue);
+    }
 
     public void StartCombat()
     {

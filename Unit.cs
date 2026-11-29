@@ -7,6 +7,7 @@ public class Unit : MonoBehaviour
 {
     [Header("Основные характеристики")]
     [SerializeField] private string unitName = "Warrior";
+    [SerializeField] private string displayName = "Воин"; // Имя для UI
     [SerializeField] private Team unitTeam = Team.Player;
 
     [Header("Боевые параметры")]
@@ -25,7 +26,7 @@ public class Unit : MonoBehaviour
     public int AttackDamage => attackDamage;
     public int MaxHealth => maxHealth;
     public int Initiative => initiative;
-
+    public string DisplayName => displayName;
     public HexCell CurrentCell { get; private set; }
 
     [SerializeField] private float yOffset = 0.4f;

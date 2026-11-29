@@ -12,9 +12,12 @@ public class HexCell : MonoBehaviour
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
     private Color originalColor = Color.white;
+    private Color currentSelectedColor = Color.yellow;
     private bool isSelected = false;
     private bool isReachable = false;
     private bool isAttackable = false;
+    private bool isAttackRange = false;
+    private bool isFriendly = false;
 
     void Awake()
     {
@@ -31,32 +34,6 @@ public class HexCell : MonoBehaviour
     {
         Q = q;
         R = r;
-    }
-
-    public void SetSelected(bool selected)
-    {
-        isSelected = selected;
-
-        meshRenderer.GetPropertyBlock(propBlock);
-
-        if (isSelected)
-        {
-            propBlock.SetColor(BaseColor, Color.yellow); 
-        }
-        else if (isReachable)
-        {
-            propBlock.SetColor(BaseColor, Color.green); 
-        }
-        else if (isAttackable)
-        {
-            propBlock.SetColor(BaseColor, Color.red); 
-        }
-        else
-        {
-            propBlock.SetColor(BaseColor, originalColor); 
-        }
-
-        meshRenderer.SetPropertyBlock(propBlock);
     }
 
 
@@ -77,42 +54,65 @@ public class HexCell : MonoBehaviour
     }
 
 
-    // Методы для подсветки клеток
+    public void SetSelected(bool selected, Color? colorOverride = null)
+    {
+        isSelected = selected;
+        if (isSelected && colorOverride.HasValue) currentSelectedColor = colorOverride.Value;
+        UpdateColor();
+    }
+
     public void SetReachable(bool reachable)
     {
         isReachable = reachable;
-
-        meshRenderer.GetPropertyBlock(propBlock);
-
-        if (isReachable)
-        {
-            propBlock.SetColor(BaseColor, Color.green); 
-        }
-        else if (!isSelected)
-        {
-            propBlock.SetColor(BaseColor, originalColor); 
-        }
-
-        meshRenderer.SetPropertyBlock(propBlock);
+        UpdateColor();
     }
 
     public void SetAttackable(bool attackable)
     {
         isAttackable = attackable;
+        UpdateColor();
+    }
 
+    public void SetFriendly(bool friendly)
+    {
+        isFriendly = friendly;
+        UpdateColor();
+    }
+
+    public void SetAttackRange(bool range)
+    {
+        isAttackRange = range;
+        UpdateColor();
+    }
+
+    private void UpdateColor()
+    {
         meshRenderer.GetPropertyBlock(propBlock);
 
-        if (isAttackable)
-        {
+        if (isSelected)
+            propBlock.SetColor(BaseColor, currentSelectedColor);
+
+        else if (isReachable && isAttackRange)
+            propBlock.SetColor(BaseColor, new Color(0.5f, 1f, 0f));
+
+        else if (isReachable)
+            propBlock.SetColor(BaseColor, Color.green);
+
+        else if (isAttackable)
             propBlock.SetColor(BaseColor, Color.red);
-        }
-        else if (!isSelected && !isReachable)
-        {
+
+        else if (isFriendly)
+            propBlock.SetColor(BaseColor, new Color(0.2f, 0.6f, 1f));
+
+        else if (isAttackRange)
+            propBlock.SetColor(BaseColor, new Color(1f, 0.6f, 0f));
+
+        else
             propBlock.SetColor(BaseColor, originalColor);
-        }
 
         meshRenderer.SetPropertyBlock(propBlock);
     }
+
     public Unit OccupiedUnit { get; private set; }
 
     public void SetUnit(Unit unit)
